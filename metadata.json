@@ -1,0 +1,6 @@
+{
+  "name": "JejakNol — Kampanye Pengurangan Sampah Plastik & Analitik Karbon",
+  "description": "Platform kampanye interaktif tentang alasan mengurangi sampah plastik dengan infografis edukatif, kalkulator pengurangan plastik pribadi, simulasi dampak lingkungan personal, dan analitik API data emisi karbon real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

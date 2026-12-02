@@ -10,6 +10,10 @@ import { N8nChatWorkspace } from './components/N8nChatWorkspace';
 import { PlasticCalculator } from './components/PlasticCalculator';
 import { LIFESTYLE_PRESETS } from './data/campaignData';
 import { useN8nChat } from './hooks/useN8nChat';
+import {
+  calculateImpactLocally,
+  fetchClientCarbonAnalyticsFallback,
+} from './utils/clientFallback';
 import type {
   CarbonAnalyticsResponse,
   GridRegionId,
@@ -110,9 +114,14 @@ export default function App() {
       const data = (await response.json()) as CarbonAnalyticsResponse;
       setAnalytics(data);
     } catch {
-      setAnalyticsError(
-        'Tidak dapat memuat pembaruan langsung dari server emisi karbon. Silakan tekan "Perbarui Data API" beberapa saat lagi.'
-      );
+      try {
+        const fallbackData = await fetchClientCarbonAnalyticsFallback();
+        setAnalytics(fallbackData);
+      } catch {
+        setAnalyticsError(
+          'Tidak dapat memuat pembaruan langsung dari API emisi karbon. Silakan tekan "Perbarui Data API" beberapa saat lagi.'
+        );
+      }
     } finally {
       setAnalyticsLoading(false);
     }
@@ -133,12 +142,14 @@ export default function App() {
           body: JSON.stringify({ weekly, habits, regionId }),
           signal: controller.signal,
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
         const data = (await res.json()) as ImpactCalculationResponse;
         setImpact(data);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          console.error('Gagal menghitung dampak:', err);
+          setImpact(calculateImpactLocally(weekly, habits, regionId, analytics));
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -151,7 +162,7 @@ export default function App() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [weekly, habits, regionId]);
+  }, [weekly, habits, regionId, analytics]);
 
   const handleSelectView = (view: ActiveAppView, sectionId?: string) => {
     setActiveView(view);
